@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Paydown — loan payoff</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@450;560&family=Newsreader:opsz,wght@6..72,560;6..72,650&family=Outfit:wght@400;560;650&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #e5efe7;
+      --ink: #13241b;
+      --muted: #5c7266;
+      --line: #c5d6cb;
+      --card: #f5faf6;
+      --pine: #1d6b45;
+      --pine-ink: #f3fbf6;
+      --gold: #8a5a12;
+      --shadow: 0 18px 46px rgba(19, 46, 32, 0.12);
+      --focus: #1d6b45;
+      color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+      --paper: #101613;
+      --ink: #e7f3eb;
+      --muted: #9bb3a6;
+      --line: #2c3d34;
+      --card: #1a2420;
+      --pine: #8fceab;
+      --pine-ink: #102117;
+      --gold: #e2b15a;
+      --shadow: 0 18px 46px rgba(0, 0, 0, 0.35);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Outfit, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(900px 420px at 0% -10%, rgba(29, 107, 69, 0.18), transparent 55%),
+        radial-gradient(800px 420px at 100% 0%, rgba(138, 90, 18, 0.12), transparent 50%),
+        var(--paper);
+    }
+
+    .wrap {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      margin: 0;
+      font-family: Newsreader, Georgia, serif;
+      font-weight: 650;
+      font-size: clamp(2.4rem, 5vw, 3.4rem);
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+    }
+
+    .brand span {
+      display: block;
+      margin-top: 8px;
+      font-family: Outfit, "Segoe UI", sans-serif;
+      font-size: 1.02rem;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--muted);
+    }
+
+    .theme {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 650 0.92rem/1 Outfit, sans-serif;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .money, .plain {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--paper) 65%, var(--card));
+      padding: 0 14px;
+    }
+
+    .money span, .plain span {
+      font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 560 1.45rem/1 "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      padding: 12px 0 12px 8px;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+
+    .years {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .years button {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      min-width: 58px;
+      padding: 8px 12px;
+      font: 650 0.95rem/1 Outfit, sans-serif;
+      cursor: pointer;
+    }
+
+    .years button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--card);
+      border-color: var(--ink);
+    }
+
+    .custom-years {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .custom-years input {
+      width: 92px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink);
+      font: 560 1rem/1 "IBM Plex Mono", ui-monospace, monospace;
+      padding: 8px 10px;
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .ledger h2 {
+      margin: 0 0 4px;
+      font-family: Newsreader, Georgia, serif;
+      font-size: 1.7rem;
+      font-weight: 650;
+    }
+
+    .meta {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hero {
+      padding: 14px 14px 12px;
+      border-radius: 14px;
+      background: var(--pine);
+      color: var(--pine-ink);
+    }
+
+    .hero small {
+      display: block;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+
+    .hero strong {
+      display: block;
+      margin-top: 4px;
+      font-family: Newsreader, Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+    }
+
+    .rows { margin-top: 14px; }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-top: 1px solid var(--line);
+      font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      font-size: 0.95rem;
+    }
+
+    .row span { font-family: Outfit, sans-serif; color: var(--muted); }
+
+    .note {
+      margin: 12px 0 0;
+      color: var(--gold);
+      font-size: 0.95rem;
+      min-height: 1.3em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+
+    th {
+      text-align: right;
+      font-family: Outfit, sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 650;
+      padding: 0 0 6px;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    td {
+      text-align: right;
+      padding: 5px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .actions button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font: 650 0.95rem/1 Outfit, sans-serif;
+    }
+
+    .primary { background: var(--pine); color: var(--pine-ink); }
+    .ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line) !important;
+    }
+
+    footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      header { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1 class="brand">Paydown<span>A monthly payment, and what an extra amount does to the term.</span></h1>
+      <button class="theme" id="theme" type="button">Dark mode</button>
+    </header>
+
+    <main class="grid">
+      <form class="panel" id="form">
+        <div class="field">
+          <label for="principal">Amount borrowed</label>
+          <div class="money">
+            <span>$</span>
+            <input id="principal" type="number" inputmode="decimal" min="0" step="100" value="18500" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rate">Annual rate</label>
+          <div class="plain">
+            <input id="rate" type="number" inputmode="decimal" min="0" max="40" step="0.1" value="7.5" />
+            <span>%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="term-label">Term</label>
+          <div class="years" role="group" aria-labelledby="term-label">
+            <button type="button" data-years="2">2 yr</button>
+            <button type="button" data-years="3">3 yr</button>
+            <button type="button" data-years="5" aria-pressed="true">5 yr</button>
+            <button type="button" data-years="10">10 yr</button>
+          </div>
+          <div class="custom-years">
+            <label for="years">Years</label>
+            <input id="years" type="number" inputmode="numeric" min="1" max="40" step="1" value="5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="extra">Extra each month</label>
+          <div class="money">
+            <span>$</span>
+            <input id="extra" type="number" inputmode="decimal" min="0" step="10" value="50" />
+          </div>
+          <p class="hint">Added on top of the required payment. Use 0 to see the original term.</p>
+        </div>
+      </form>
+
+      <section class="panel ledger" aria-live="polite">
+        <h2>Payoff</h2>
+        <p class="meta" id="meta">5 years · 7.5% APR</p>
+        <div class="hero">
+          <small>Required monthly payment</small>
+          <strong id="payment">$0.00</strong>
+        </div>
+        <div class="rows">
+          <div class="row"><span>With extra</span><b id="with-extra">$0.00</b></div>
+          <div class="row"><span>Payoff</span><b id="payoff">—</b></div>
+          <div class="row"><span>Total interest</span><b id="interest">$0.00</b></div>
+          <div class="row"><span>Interest saved</span><b id="saved">$0.00</b></div>
+        </div>
+        <p class="note" id="note"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Interest</th>
+              <th>Principal</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody id="schedule"></tbody>
+        </table>
+        <div class="actions">
+          <button class="primary" id="sample" type="button">Load sample loan</button>
+          <button class="ghost" id="clear" type="button">Clear</button>
+        </div>
+      </section>
+    </main>
+    <footer>Payments are rounded to the cent. The schedule uses that rounded payment, so the last month can be smaller.</footer>
+  </div>
+
+  <script>
+    const PRESETS = [2, 3, 5, 10];
+    const principalEl = document.getElementById("principal");
+    const rateEl = document.getElementById("rate");
+    const yearsEl = document.getElementById("years");
+    const extraEl = document.getElementById("extra");
+    const yearButtons = [...document.querySelectorAll("[data-years]")];
+    const themeBtn = document.getElementById("theme");
+
+    const state = load();
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("paydown") || "null");
+        if (saved && typeof saved === "object") return saved;
+      } catch (_) {}
+      return { principal: 18500, rate: 7.5, years: 5, extra: 50, theme: "light" };
+    }
+
+    function save() {
+      localStorage.setItem("paydown", JSON.stringify(state));
+    }
+
+    function money(cents) {
+      const sign = cents < 0 ? "-" : "";
+      const abs = Math.abs(Math.round(cents));
+      return sign + "$" + Math.floor(abs / 100).toLocaleString("en-US") + "." + String(abs % 100).padStart(2, "0");
+    }
+
+    function monthsLabel(n) {
+      const years = Math.floor(n / 12);
+      const months = n % 12;
+      const parts = [];
+      if (years) parts.push(years + (years === 1 ? " year" : " years"));
+      if (months || !years) parts.push(months + (months === 1 ? " month" : " months"));
+      return parts.join(" ");
+    }
+
+    function payoffLength(principalCents, monthlyRate, pay) {
+      let balance = principalCents;
+      let n = 0;
+      while (balance > 0 && n < 5000) {
+        const interestCents = Math.round(balance * monthlyRate);
+        if (pay <= interestCents) return Infinity;
+        balance -= Math.min(balance + interestCents, pay) - interestCents;
+        n += 1;
+      }
+      return n;
+    }
+
+    function paymentCents(principalCents, annualPercent, months) {
+      if (principalCents <= 0 || months <= 0) return 0;
+      const r = (Number(annualPercent) || 0) / 100 / 12;
+      let pay = r === 0
+        ? Math.ceil(principalCents / months)
+        : Math.round(principalCents * r * Math.pow(1 + r, months) / (Math.pow(1 + r, months) - 1));
+      let guard = 0;
+      while (guard < 50 && payoffLength(principalCents, r, pay) > months) {
+        pay += 1;
+        guard += 1;
+      }
+      return pay;
+    }
+
+    function simulate(principalCents, annualPercent, months, extraCents) {
+      const base = paymentCents(principalCents, annualPercent, months);
+      const r = (Number(annualPercent) || 0) / 100 / 12;
+      const pay = base + Math.max(0, extraCents);
+      let balance = principalCents;
+      let interest = 0;
+      let n = 0;
+      const rows = [];
+      if (base <= 0) {
+        return { base, payoff: 0, interest: 0, rows, shortfall: false };
+      }
+      while (balance > 0 && n < months + 1200) {
+        const interestCents = Math.round(balance * r);
+        if (pay <= interestCents) {
+          return { base, payoff: null, interest, rows, shortfall: true };
+        }
+        const due = Math.min(balance + interestCents, pay);
+        const principalPaid = due - interestCents;
+        balance -= principalPaid;
+        interest += interestCents;
+        n += 1;
+        if (rows.length < 8) {
+          rows.push({ n, interestCents, principalPaid, balance });
+        }
+      }
+      return { base, payoff: n, interest, rows, shortfall: balance > 0 };
+    }
+
+    function render() {
+      document.documentElement.dataset.theme = state.theme;
+      themeBtn.textContent = state.theme === "dark" ? "Light mode" : "Dark mode";
+      yearButtons.forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(Number(btn.dataset.years) === Number(state.years)));
+      });
+
+      const principalCents = Math.round(Math.max(0, Number(state.principal) || 0) * 100);
+      const rate = Math.min(40, Math.max(0, Number(state.rate) || 0));
+      const years = Math.min(40, Math.max(1, Math.round(Number(state.years) || 1)));
+      const months = years * 12;
+      const extraCents = Math.round(Math.max(0, Number(state.extra) || 0) * 100);
+
+      const baseRun = simulate(principalCents, rate, months, 0);
+      const run = extraCents > 0 ? simulate(principalCents, rate, months, extraCents) : baseRun;
+
+      document.getElementById("meta").textContent = years + (years === 1 ? " year" : " years") + " · " + rate + "% APR";
+      document.getElementById("payment").textContent = money(baseRun.base);
+      document.getElementById("with-extra").textContent = money(baseRun.base + extraCents);
+
+      const note = document.getElementById("note");
+      const schedule = document.getElementById("schedule");
+      schedule.replaceChildren();
+
+      if (run.shortfall || run.payoff == null) {
+        document.getElementById("payoff").textContent = "Not covered";
+        document.getElementById("interest").textContent = "—";
+        document.getElementById("saved").textContent = "—";
+        note.textContent = "The payment does not cover the interest that accrues each month.";
+        return;
+      }
+
+      document.getElementById("payoff").textContent = monthsLabel(run.payoff);
+      document.getElementById("interest").textContent = money(run.interest);
+      const saved = Math.max(0, baseRun.interest - run.interest);
+      const monthsSaved = Math.max(0, baseRun.payoff - run.payoff);
+      document.getElementById("saved").textContent = money(saved);
+      if (extraCents > 0 && monthsSaved > 0) {
+        note.textContent = "The extra payment finishes " + monthsLabel(monthsSaved) + " sooner.";
+      } else if (extraCents > 0) {
+        note.textContent = "The extra payment does not shorten a term this small.";
+      } else {
+        note.textContent = "Set an extra monthly amount to see the interest it saves.";
+      }
+
+      run.rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        [row.n, money(row.interestCents), money(row.principalPaid), money(row.balance)].forEach((value) => {
+          const td = document.createElement("td");
+          td.textContent = String(value);
+          tr.appendChild(td);
+        });
+        schedule.appendChild(tr);
+      });
+    }
+
+    function bindNumber(el, key) {
+      el.addEventListener("input", () => {
+        state[key] = el.value === "" ? 0 : Number(el.value);
+        save();
+        render();
+      });
+    }
+
+    bindNumber(principalEl, "principal");
+    bindNumber(rateEl, "rate");
+    bindNumber(extraEl, "extra");
+    yearsEl.addEventListener("input", () => {
+      state.years = yearsEl.value === "" ? 1 : Number(yearsEl.value);
+      save();
+      render();
+    });
+
+    yearButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.years = Number(btn.dataset.years);
+        yearsEl.value = state.years;
+        save();
+        render();
+      });
+    });
+
+    themeBtn.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      save();
+      render();
+    });
+
+    function showInputs() {
+      principalEl.value = state.principal;
+      rateEl.value = state.rate;
+      yearsEl.value = state.years;
+      extraEl.value = state.extra;
+    }
+
+    document.getElementById("sample").addEventListener("click", () => {
+      state.principal = 18500;
+      state.rate = 7.5;
+      state.years = 5;
+      state.extra = 50;
+      showInputs();
+      save();
+      render();
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      state.principal = 0;
+      state.rate = 7.5;
+      state.years = 5;
+      state.extra = 0;
+      showInputs();
+      principalEl.value = "";
+      extraEl.value = "";
+      save();
+      render();
+      principalEl.focus();
+    });
+
+    showInputs();
+    render();
+  </script>
+</body>
+</html>
